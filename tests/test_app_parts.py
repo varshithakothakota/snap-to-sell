@@ -1,0 +1,54 @@
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from src import classify, safety, writer
+
+RULES = yaml.safe_load((ROOT / "config/rules.yaml").read_text(encoding="utf-8"))
+ITEMS = yaml.safe_load((ROOT / "config/categories.yaml").read_text(encoding="utf-8"))["items"]
+
+
+@pytest.mark.parametrize("note", ["Nike shoes first copy", "REPLICA watch", "whatsapp me to buy", "old rifle"])
+def test_risky_notes_warn(note):
+    assert safety.check(note, {}, RULES)
+
+
+@pytest.mark.parametrize("note", ["used 1 year, works fine", "glue gun, like new", "drum kit", "6 wine glasses"])
+def test_normal_notes_do_not_warn(note):
+    assert safety.check(note, {}, RULES) == []
+
+
+def test_risky_item_type_warns():
+    assert safety.check("unopened", ITEMS["Alcohol"], RULES)
+
+
+def test_listing_only_uses_the_note():
+    title, description, _ = writer.write("Headphones", ITEMS["Headphones"], "used 1 year, works fine")
+    assert title == "Headphones - Used 1 year"
+    assert description == "Headphones for sale.\n\nUsed 1 year, works fine."
+
+
+def test_title_does_not_repeat_item_and_stays_short():
+    assert writer.write("Headphones", {}, "Sony headphones, good")[0] == "Sony headphones"
+    assert len(writer.write("Lamp", {}, "very " * 50)[0]) <= writer.MAX_TITLE
+
+
+def test_missing_details_become_questions():
+    questions = writer.write("T-shirt", ITEMS["T-shirt"], "blue")[2]
+    assert "What size is it?" in questions and len(questions) == 4
+
+
+def test_every_item_has_a_price_category_or_a_warning():
+    for item in ITEMS.values():
+        assert ("mercari" in item) != ("risky" in item)
+
+
+def test_photo_is_prepared_for_clip():
+    x = classify.prepare(Image.new("RGBA", (300, 100)))
+    assert x.shape == (1, 3, 224, 224) and x.dtype == np.float32

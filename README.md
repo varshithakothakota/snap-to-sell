@@ -1,0 +1,61 @@
+# Snap to Sell
+
+Upload one photo of a used item, type a short note, and get a title, description,
+price range and a warning if the item looks risky. Runs on a laptop, no GPU needed.
+
+## Setup (Windows)
+
+1. `python -m venv .venv`
+2. `.venv\Scripts\python -m pip install -r requirements.txt`
+3. Put `train.tsv.7z` from Kaggle's "Mercari Price Suggestion Challenge" in `Data/`, then extract it:
+   `.venv\Scripts\python -m py7zr x Data/train.tsv.7z Data`
+4. Clean the data: `.venv\Scripts\python src/data.py`
+5. Train the price model (about a minute): `.venv\Scripts\python src/price.py`
+6. Download the photo model (about 156 MB): `.venv\Scripts\python src/classify.py`
+
+Run the app: `.venv\Scripts\python -m streamlit run app.py`
+
+Run the tests: `.venv\Scripts\python -m pytest`
+
+Without step 6 the app still works, but you pick the item type yourself.
+
+## How it works
+
+| Part | How | Why |
+|---|---|---|
+| Item type | CLIP compares the photo with a list of item types, without training | The dataset has no photos to train on |
+| Price | TF-IDF + Ridge regression on log price | Fast, small and easy to explain |
+| Title, description | A template using only the item type and the note | It cannot invent details |
+| Warning | Word lists in `config/rules.yaml` | Every warning has a clear reason |
+
+**Price range.** On validation listings with short text, I measured how far the prediction was
+from the real price. The range keeps the middle 80% of those errors, which works out to
+about 0.52 to 2.06 times the typical price.
+
+**Short notes.** The dataset has long descriptions, but the app gets short notes. So the model
+is trained on a mix of full listings, names only, and the first 5 words of descriptions.
+
+## Results
+
+400,000 random cleaned listings, split 80/10/10 with a fixed seed. RMSLE on the 40,000 test
+listings (lower is better):
+
+| | RMSLE |
+|---|---|
+| Baseline: median price of the category | 0.652 |
+| Model, full listing | 0.526 |
+| Model, name only | 0.538 |
+| Model, first 5 words of the description | 0.601 |
+
+The real price was inside the range 82.6% of the time (name only) and 77.8% (first 5 words).
+
+Photo accuracy: not measured yet.
+
+## Limits
+
+- Prices come from old US listings (the data file is from 2017).
+- The range is wide, because a short note says little about an item. Naming the brand and model helps.
+- Some Mercari categories mix cheap accessories with the main item, so items like TVs and laptops
+  can be priced too low.
+- Each item type maps to one Mercari category, so for example all jackets use women's jackets.
+- Warnings only catch listed words and item types. They are advice, not a decision.

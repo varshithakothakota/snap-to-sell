@@ -1,0 +1,20 @@
+# Words that trigger a warning. Whole words only, upper or lower case.
+# "ignore" lists harmless phrases that contain a risky word.
+
+ignore: [glue gun, heat gun, nail gun, massage gun, water gun, toy gun, nerf gun, top gun,
+         wine glass, wine glasses, beer mug, beer glass, wine rack, medicine cabinet, medicine ball,
+         pill box, pill organizer, not a replica, not replica, not fake]
+
+rules:
+  - reason: Weapons are not allowed on most marketplaces.
+    words: [gun, guns, pistol, rifle, firearm, ammo, ammunition, bullets, dagger, grenade, taser, pepper spray]
+  - reason: Medicines usually cannot be sold second-hand.
+    words: [medicine, medicines, tablets strip, pills, antibiotic, antibiotics, prescription drug, painkiller, painkillers, insulin]
+  - reason: Alcohol sales usually need a licence.
+    words: [alcohol, whisky, whiskey, vodka, rum, wine, beer, liquor]
+  - reason: Tobacco and vape products are banned on most marketplaces.
+    words: [cigarette, cigarettes, tobacco, cigar, cigars, vape, vapes, e-cigarette, hookah]
+  - reason: This sounds like a counterfeit. Selling fakes is illegal in most places.
+    words: [replica, first copy, 1st copy, master copy, fake, counterfeit, knockoff, mirror copy, aaa quality]
+  - reason: Asking to pay outside the platform is a common sign of a scam.
+    words: [pay outside, pay directly, direct payment, bank transfer, wire transfer, western union, gift card payment, advance payment, pay in advance, whatsapp me, upi only]

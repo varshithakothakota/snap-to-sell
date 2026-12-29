@@ -1,0 +1,67 @@
+"""Photo to item type with CLIP, no training needed.
+
+Download the model once (about 156 MB): python src/classify.py
+"""
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageOps
+
+FOLDER = Path(__file__).resolve().parent.parent / "models" / "clip"
+# A smaller (8-bit) copy of OpenAI's CLIP ViT-B/32 that runs without PyTorch.
+SOURCE = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/"
+FILES = {"model.onnx": "onnx/model_quantized.onnx", "tokenizer.json": "tokenizer.json"}
+
+
+def download():
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    for name, remote in FILES.items():
+        if not (FOLDER / name).exists():
+            print("Downloading", remote)
+            part = FOLDER / (name + ".part")
+            urllib.request.urlretrieve(SOURCE + remote, part)
+            part.replace(FOLDER / name)  # only a finished file gets the real name
+
+
+def is_ready():
+    return all((FOLDER / name).exists() for name in FILES)
+
+
+def load():
+    import onnxruntime
+    from tokenizers import Tokenizer
+
+    tokenizer = Tokenizer.from_file(str(FOLDER / "tokenizer.json"))
+    tokenizer.enable_padding(pad_id=49407, pad_token="<|endoftext|>")
+    return onnxruntime.InferenceSession(str(FOLDER / "model.onnx")), tokenizer
+
+
+def prepare(image):
+    """Make the photo 224x224 and scale colours the way CLIP expects."""
+    image = ImageOps.exif_transpose(image).convert("RGB")  # fix sideways phone photos
+    image = ImageOps.fit(image, (224, 224), Image.Resampling.BICUBIC)
+    x = np.asarray(image, dtype=np.float32) / 255
+    x = (x - [0.48145466, 0.4578275, 0.40821073]) / [0.26862954, 0.26130258, 0.27577711]
+    return x.transpose(2, 0, 1)[None].astype(np.float32)
+
+
+def classify(clip, image, items):
+    """Return (item name, confidence) pairs, best first."""
+    session, tokenizer = clip
+    names = list(items)
+    tokens = tokenizer.encode_batch([f"a photo of {items[n]['photo']}" for n in names])
+    scores = session.run(["logits_per_image"], {
+        "pixel_values": prepare(image),
+        "input_ids": np.array([t.ids for t in tokens], dtype=np.int64),
+        "attention_mask": np.array([t.attention_mask for t in tokens], dtype=np.int64),
+    })[0][0]
+    # Softmax: turn the scores into confidences that add up to 1.
+    p = np.exp(scores - scores.max())
+    p /= p.sum()
+    return sorted(zip(names, p.tolist()), key=lambda pair: -pair[1])
+
+
+if __name__ == "__main__":
+    download()
+    print("CLIP is ready.")
