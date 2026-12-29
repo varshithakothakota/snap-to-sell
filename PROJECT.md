@@ -35,7 +35,7 @@ Suggest a change if you see a better choice, explain why, and wait for my answer
 
 ## 5. Data
 - File: Data/train.tsv (extract from Data/train.tsv.7z) from Kaggle "Mercari Price Suggestion Challenge".
-- Check the columns myself before writing code.
+- Check the columns yourself before writing code.
 - Drop rows with zero or missing prices before training.
 - Prices are old US dollar prices. Label them "estimate (USD)" in the app.
 - Never commit the dataset or model files to git.
