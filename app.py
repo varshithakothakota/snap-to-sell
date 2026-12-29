@@ -17,7 +17,7 @@ def read_config(name):
 
 
 # Load each model once, not on every click.
-load_clip = st.cache_resource(classify.load)
+load_clip = st.cache_resource(classify.load, show_spinner="Getting ready. The first visit can take a minute...")
 
 
 @st.cache_resource(max_entries=2)
@@ -92,11 +92,17 @@ except (OSError, Image.DecompressionBombError):
     left.error("We couldn't open this photo. Please try another one.", icon=":material/broken_image:")
     st.stop()
 
+try:
+    load_clip()
+    can_see = True
+except OSError:  # no internet, or a failed download: the seller can still pick the item type
+    can_see = False
+
 guess = None
 with print_area.container(key="print"):
     # Turn sideways phone photos the right way up.
     st.image(ImageOps.exif_transpose(image).convert("RGB"), width="stretch", alt="Your item")
-    if classify.is_ready():
+    if can_see:
         ranked = recognise(photo, items)
         guess, _ = classify.choose(ranked, safety.named_items(note, items), categories["min_confidence"])
         if guess:
@@ -130,8 +136,7 @@ with right:
         if not st.checkbox("They are the same item, continue", key=f"same-{item_name}-{note}"):
             st.stop()
 
-photo_damaged = (classify.is_ready()
-                 and damage_score(photo, item) >= categories["damage_threshold"])
+photo_damaged = can_see and damage_score(photo, item) >= categories["damage_threshold"]
 looks_damaged = photo_damaged or safety.says_damaged(note)
 # The key changes with the guess, so a new photo or note sets the box again.
 damaged = details.checkbox("It's damaged or broken", value=looks_damaged,

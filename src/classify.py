@@ -2,6 +2,7 @@
 
 Download the model once (about 156 MB): python src/classify.py
 """
+import hashlib
 import urllib.request
 from pathlib import Path
 
@@ -10,8 +11,11 @@ from PIL import Image, ImageOps
 
 FOLDER = Path(__file__).resolve().parent.parent / "models" / "clip"
 # A smaller (8-bit) copy of OpenAI's CLIP ViT-B/32 that runs without PyTorch.
-SOURCE = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/"
+SOURCE = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b03774966f8571c7f523/"
 FILES = {"model.onnx": "onnx/model_quantized.onnx", "tokenizer.json": "tokenizer.json"}
+# Fingerprints of the files we tested, so a broken or changed download is never used.
+SHA256 = {"model.onnx": "0898a3facfdb27f0a041e57649b4989cfd094e4a0040d6ae75ed69917dfc7328",
+          "tokenizer.json": "f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd"}
 END_TOKEN = 49407  # CLIP's "end of text" number
 
 
@@ -22,6 +26,10 @@ def download():
             print("Downloading", remote)
             part = FOLDER / (name + ".part")
             urllib.request.urlretrieve(SOURCE + remote, part)
+            with part.open("rb") as file:
+                if hashlib.file_digest(file, "sha256").hexdigest() != SHA256[name]:
+                    part.unlink()
+                    raise OSError(f"{name} did not download correctly")
             part.replace(FOLDER / name)  # only a finished file gets the real name
 
 
@@ -30,6 +38,7 @@ def is_ready():
 
 
 def load():
+    download()  # does nothing if the files are already here
     import onnxruntime
     from tokenizers import Tokenizer
 

@@ -39,7 +39,7 @@ Suggest a change if you see a better choice, explain why, and wait for my answer
 - Check the columns yourself before writing code.
 - Drop rows with zero or missing prices before training.
 - Prices are old US dollar prices. Label them "estimate (USD)" in the app.
-- Never commit the dataset or model files to git.
+- Never commit the dataset or model files to git, except models/price.joblib (0.3 MB), which the online app needs.
 
 ## 6. How each part should behave
 **Item type**

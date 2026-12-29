@@ -12,13 +12,20 @@ price range and a warning if the item looks risky. Runs on a laptop, no GPU need
 4. Clean the data: `.venv\Scripts\python src/data.py`
 5. Train the price model (about a minute): `.venv\Scripts\python src/price.py`
 6. Build the similar-listing search (after step 5): `.venv\Scripts\python -m src.similar`
-7. Download the photo model (about 156 MB): `.venv\Scripts\python src/classify.py`
+7. Optional: download the photo model now (about 156 MB): `.venv\Scripts\python src/classify.py`.
+   If you skip this, the app downloads it the first time you add a photo.
 
 Run the app: `.venv\Scripts\python -m streamlit run app.py`
 
 Run the tests: `.venv\Scripts\python -m pytest`
 
-Without step 6 the app hides similar listings. Without step 7 you pick the item type yourself.
+Steps 3 to 6 are only needed to retrain or to show similar listings. The trained price model is included.
+
+## Online version
+
+The online app runs on Streamlit Community Cloud. It does not show similar listings, because that
+file holds real listings from the Kaggle dataset, which are not shared here. Its prices come from
+the price model alone (the first results table).
 
 ## How it works
 

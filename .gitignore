@@ -1,7 +1,8 @@
-﻿# Data and models are never committed
+# Data and models are never committed, except the small price model the online app needs
 Data/
 data/
-models/
+models/*
+!models/price.joblib
 *.7z
 *.zip
 *.tsv
