@@ -14,6 +14,8 @@ MODEL = ROOT / "models" / "price.joblib"
 SEED = 42
 SAMPLE = 400_000  # rows used, so training fits in this laptop's memory
 SIMILAR_SHARE = 0.3  # weight of similar listings, chosen on validation data
+# Items rated "poor" (1,439 listings) compared with our estimate: middle 80% and the median.
+DAMAGED = {"low": 0.25, "typical": 0.55, "high": 1.37}
 LOW, HIGH = 0.10, 0.90  # the range should hold about 80% of real prices
 
 
@@ -119,7 +121,7 @@ def blend(log_price, similar_prices):
     return (1 - SIMILAR_SHARE) * log_price + SIMILAR_SHARE * np.log1p(np.median(similar_prices))
 
 
-def predict(saved, category, note, similar_prices=(), similar_range=None):
+def predict(saved, category, note, similar_prices=(), similar_range=None, damaged=False):
     """Return low, typical and high price in US dollars.
 
     similar_range is the (low, high) error range measured with similar listings included.
@@ -129,9 +131,11 @@ def predict(saved, category, note, similar_prices=(), similar_range=None):
     if len(similar_prices):
         log_price = blend(log_price, similar_prices)
         low, high = similar_range
+    shifts = {"low": low, "typical": 0, "high": high}
+    if damaged:
+        shifts = {k: np.log(times) for k, times in DAMAGED.items()}
     # 3 dollars is the lowest price in the training data.
-    return {k: max(3, round(float(np.expm1(log_price + shift))))
-            for k, shift in [("low", low), ("typical", 0), ("high", high)]}
+    return {k: max(3, round(float(np.expm1(log_price + shift)))) for k, shift in shifts.items()}
 
 
 if __name__ == "__main__":

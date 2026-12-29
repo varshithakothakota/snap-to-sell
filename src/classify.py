@@ -66,6 +66,15 @@ def classify(clip, image, items):
     return sorted(zip(names, p.tolist()), key=lambda pair: -pair[1])
 
 
+def damage_score(clip, image, item):
+    """How damaged the item looks, from 0 to 1. Compares "damaged X" with "new X", and so on."""
+    scores = []
+    for bad, good in [("damaged", "new "), ("broken", "")]:
+        labels = {"bad": {"photo": f"{bad} {item['photo']}"}, "good": {"photo": f"{good}{item['photo']}"}}
+        scores.append(dict(classify(clip, image, labels))["bad"])
+    return sum(scores) / len(scores)
+
+
 if __name__ == "__main__":
     download()
     print("CLIP is ready.")

@@ -28,6 +28,7 @@ Without step 6 the app hides similar listings. Without step 7 you pick the item 
 | Price | TF-IDF + Ridge regression on log price | Fast, small and easy to explain |
 | Title, description | A template using only the item type and the note | It cannot invent details |
 | Similar listings | TF-IDF on listing names, closest matches in the same category | Shows real prices behind the estimate and improves it |
+| Damage | CLIP compares "damaged X" with "new X", and the note is checked for contradictions | A broken item should not get a normal price |
 | Warning | Word lists in `config/rules.yaml` | Every warning has a clear reason |
 
 **Price range.** On validation listings with short text, I measured how far the prediction was
@@ -80,8 +81,19 @@ Tried on 10 clear, well-lit photos of different items.
 Each photo was also run through the whole app with a short note. None of the 10 titles or
 descriptions contained details that were not in the item type or the note.
 
+### Damage
+
+- **Photo check:** tried on 10 photos of good items and 1 of badly broken headphones. The broken
+  pair was flagged and none of the 10 good ones were. The cut-off was chosen using these same photos,
+  so this shows it can work, not how accurate it is.
+- **Price:** in the dataset, 1,439 listings rated "poor" sold for about 55% of our estimate
+  (middle 80%: 0.25 to 1.37 times). The app uses these numbers when an item is marked as damaged.
+- **Notes:** the app warns if a note says both "brand new" and "used", or if the photo looks
+  damaged and the note does not say so.
+
 ## Limits
 
+- The damage check has seen only one broken item. Small scratches or cracks will probably be missed.
 - Prices come from old US listings (the data file is from 2017).
 - The range is wide, because a short note says little about an item. Naming the brand and model helps.
 - Some Mercari categories mix cheap accessories with the main item, so items like TVs and laptops

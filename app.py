@@ -70,10 +70,20 @@ if not note.strip():
     st.stop()
 item = items[item_name]
 
-for warning in safety.check(note, item, rules):
+photo_damaged = (classify.is_ready()
+                 and classify.damage_score(load_clip(), image, item) >= categories["damage_threshold"])
+looks_damaged = photo_damaged or safety.says_damaged(note)
+# The key changes with the guess, so a new photo or note sets the box again.
+damaged = st.checkbox("The item is damaged or broken (lowers the price)", value=looks_damaged,
+                      key=f"damaged-{upload.file_id}-{item_name}-{looks_damaged}")
+
+# If the seller unticks the box, trust them over the photo.
+for warning in safety.check(note, item, rules) + safety.check_honesty(note, photo_damaged and damaged):
     st.warning(f"{warning} This is advice, not a final decision.", icon="⚠️")
 
 title, description, questions = writer.write(item_name, item, note)
+if damaged and not safety.says_damaged(note):
+    questions.insert(0, "What is broken or damaged?")
 st.subheader("Your listing")
 title = st.text_input("Title", title)
 description = st.text_area("Description", description, height=150)
@@ -84,18 +94,22 @@ if "mercari" not in item:
 elif not price.MODEL.exists():
     st.error("The price model is missing. Run: python src/price.py")
 else:
+    price_note = safety.without_damage_words(note) if damaged else note
     matches, similar_range = [], None
     if similar.INDEX.exists():
         index = load_saved(similar.INDEX)
-        matches, similar_range = similar.find(index, item["mercari"], note, item_name), index["range"]
+        matches, similar_range = similar.find(index, item["mercari"], price_note, item_name), index["range"]
     found = len(matches) > 0
     prices = matches["Price"] if found else []
-    estimate = price.predict(load_saved(price.MODEL), item["mercari"], note, prices, similar_range)
+    estimate = price.predict(load_saved(price.MODEL), item["mercari"], price_note, prices, similar_range, damaged)
 
     for column, (label, value) in zip(st.columns(3), estimate.items()):
         column.metric(label.capitalize(), f"${value}")
     st.caption("Estimate (USD), based on Mercari listings from 2017 or earlier"
                + (" and the similar listings below." if found else "."))
+    if damaged:
+        st.caption("Lowered because the item is damaged. Old listings in poor condition "
+                   "sold for about 55% of the usual price.")
     asking = st.number_input("Your price (USD)", min_value=1, value=estimate["typical"])
     listing += f"\n\nPrice: ${asking}"
 

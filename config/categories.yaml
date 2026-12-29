@@ -3,6 +3,7 @@
 # Clothing maps to one common Mercari group, so men's and kids' prices are rougher.
 
 min_confidence: 0.5   # below this, the app asks the seller to pick
+damage_threshold: 0.75 # above this, the photo is treated as showing damage
 
 items:
   Headphones:     {photo: headphones or earbuds, mercari: "Electronics/TV, Audio & Surveillance/Headphones"}

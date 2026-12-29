@@ -86,3 +86,21 @@ def test_similar_finds_nothing_when_nothing_is_close(index, note):
 def test_similar_prices_pull_the_estimate_part_of_the_way():
     assert price.blend(np.log1p(20), []) == np.log1p(20)
     assert 20 < np.expm1(price.blend(np.log1p(20), [70, 80, 500])) < 80
+
+
+@pytest.mark.parametrize("note, photo_damaged, count", [
+    ("brand new sony headphone used for 3 months", False, 1),
+    ("brand new sony headphone used for 3 months", True, 2),
+    ("used 1 year, works fine", True, 1),
+    ("used 1 year, headband broken", True, 0),
+    ("brand new, never used", False, 0),
+    ("like new, used twice", False, 0),
+    ("bought brand new, used 1 year", False, 0),
+])
+def test_dishonest_notes_warn(note, photo_damaged, count):
+    assert len(safety.check_honesty(note, photo_damaged)) == count
+
+
+def test_damage_words_in_note():
+    assert safety.says_damaged("screen is cracked") and safety.says_damaged("for parts")
+    assert not safety.says_damaged("not damaged, no scratches") and not safety.says_damaged("works fine")
