@@ -30,6 +30,7 @@ items:
   Backpack:       {photo: a backpack, mercari: "Men/Men's Accessories/Backpacks, Bags & Briefcases"}
   Wallet:         {photo: a wallet, mercari: "Women/Women's Accessories/Wallets"}
   Sunglasses:     {photo: a pair of sunglasses, mercari: "Women/Women's Accessories/Sunglasses"}
+  Glasses:        {photo: a pair of clear eyeglasses, mercari: "Women/Women's Accessories/Sunglasses"}
   Hat:            {photo: a hat or cap, mercari: "Men/Men's Accessories/Hats"}
   Necklace:       {photo: a necklace, mercari: "Women/Jewelry/Necklaces"}
   Ring:           {photo: a finger ring, mercari: "Women/Jewelry/Rings", needs_size: true}
@@ -40,6 +41,7 @@ items:
   Soft toy:       {photo: a stuffed animal toy, mercari: "Kids/Toys/Stuffed Animals & Plush"}
   Building toy:   {photo: toy building blocks, mercari: "Kids/Toys/Building Toys"}
   Mug or cup:     {photo: a coffee mug or cup, mercari: "Home/Kitchen & Dining/Coffee & Tea Accessories"}
+  Water bottle:   {photo: a reusable water bottle, mercari: "Sports & Outdoors/Exercise/Fitness accessories"}
   Kitchen appliance: {photo: a small kitchen appliance, mercari: "Home/Kitchen & Dining/Small Appliances"}
   Lamp:           {photo: a lamp, mercari: "Home/Home Décor/Lamps& Accessories"}
   Guitar:         {photo: a guitar, mercari: "Other/Musical instruments/Guitars"}

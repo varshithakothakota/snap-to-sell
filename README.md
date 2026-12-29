@@ -49,7 +49,17 @@ listings (lower is better):
 
 The real price was inside the range 82.6% of the time (name only) and 77.8% (first 5 words).
 
-Photo accuracy: not measured yet.
+### Photos
+
+Tried on 10 clear, well-lit photos of different items.
+
+- **First try: 8 of 10 correct.** The two misses were not in the item list. Glasses were called
+  "Sunglasses" (72% confident). A water bottle got no confident guess, so the app asked the seller.
+- After adding "Glasses" and "Water bottle" to the list, all 10 are correct. This is not a fair
+  accuracy score, because the list was changed after seeing these photos.
+
+Each photo was also run through the whole app with a short note. None of the 10 titles or
+descriptions contained details that were not in the item type or the note.
 
 ## Limits
 
@@ -58,4 +68,6 @@ Photo accuracy: not measured yet.
 - Some Mercari categories mix cheap accessories with the main item, so items like TVs and laptops
   can be priced too low.
 - Each item type maps to one Mercari category, so for example all jackets use women's jackets.
+- An item missing from the list can get a confident wrong answer, so the seller can always change it.
+- Ten photos is a small test, and messy real-life photos may do worse.
 - Warnings only catch listed words and item types. They are advice, not a decision.
