@@ -2,13 +2,14 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 import yaml
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from src import classify, safety, writer
+from src import classify, safety, similar, writer
 
 RULES = yaml.safe_load((ROOT / "config/rules.yaml").read_text(encoding="utf-8"))
 ITEMS = yaml.safe_load((ROOT / "config/categories.yaml").read_text(encoding="utf-8"))["items"]
@@ -62,3 +63,21 @@ def test_clip_recognises_a_real_photo():
     labels = {name: {"photo": f"a {name}"} for name in ["temple", "flower", "laptop", "dog"]}
     name, confidence = classify.classify(classify.load(), photo, labels)[0]
     assert name == "flower" and confidence > 0.9
+
+
+@pytest.fixture(scope="module")
+def index():
+    rows = [("Sony WH headphones", "Audio", 90), ("SONY wh headphones", "Audio", 80),
+            ("Beats Studio", "Audio", 100), ("Portable speaker", "Audio", 20), ("Sony camera", "Cameras", 300)]
+    return similar.build(pd.DataFrame(rows, columns=["name", "category_name", "price"]))
+
+
+def test_similar_stays_in_category_and_skips_same_names(index):
+    found = similar.find(index, "Audio", "Sony WH, used 1 year", "Headphones")
+    assert found["Listing"].tolist() == ["Sony WH headphones"]
+    assert found["Price"].tolist() == [90]
+
+
+@pytest.mark.parametrize("note", ["used 1 year, works fine", "size 7 UK", "Marshall", "Marshall Kilburn II portable"])
+def test_similar_finds_nothing_when_nothing_is_close(index, note):
+    assert similar.find(index, "Audio", note).empty

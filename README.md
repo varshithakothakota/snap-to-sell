@@ -11,13 +11,14 @@ price range and a warning if the item looks risky. Runs on a laptop, no GPU need
    `.venv\Scripts\python -m py7zr x Data/train.tsv.7z Data`
 4. Clean the data: `.venv\Scripts\python src/data.py`
 5. Train the price model (about a minute): `.venv\Scripts\python src/price.py`
-6. Download the photo model (about 156 MB): `.venv\Scripts\python src/classify.py`
+6. Build the similar-listing search: `.venv\Scripts\python src/similar.py`
+7. Download the photo model (about 156 MB): `.venv\Scripts\python src/classify.py`
 
 Run the app: `.venv\Scripts\python -m streamlit run app.py`
 
 Run the tests: `.venv\Scripts\python -m pytest`
 
-Without step 6 the app still works, but you pick the item type yourself.
+Without step 6 the app hides similar listings. Without step 7 you pick the item type yourself.
 
 ## How it works
 
@@ -26,6 +27,7 @@ Without step 6 the app still works, but you pick the item type yourself.
 | Item type | CLIP compares the photo with a list of item types, without training | The dataset has no photos to train on |
 | Price | TF-IDF + Ridge regression on log price | Fast, small and easy to explain |
 | Title, description | A template using only the item type and the note | It cannot invent details |
+| Similar listings | TF-IDF on listing names, closest matches in the same category | Shows real prices behind the estimate |
 | Warning | Word lists in `config/rules.yaml` | Every warning has a clear reason |
 
 **Price range.** On validation listings with short text, I measured how far the prediction was
@@ -49,6 +51,20 @@ listings (lower is better):
 
 The real price was inside the range 82.6% of the time (name only) and 77.8% (first 5 words).
 
+### Similar listings
+
+Checked on 4,000 test listings the price model never saw, using only the name. 3,675 had at
+least one match. RMSLE on those:
+
+| Price taken from | RMSLE |
+|---|---|
+| Price model | 0.559 |
+| Median of the similar listings | 0.580 |
+| Closest listing only | 0.683 |
+| Halfway between model and median (on the log scale) | 0.524 |
+
+So the app suggests picking a price in between when the two differ.
+
 ### Photos
 
 Tried on 10 clear, well-lit photos of different items.
@@ -70,4 +86,5 @@ descriptions contained details that were not in the item type or the note.
 - Each item type maps to one Mercari category, so for example all jackets use women's jackets.
 - An item missing from the list can get a confident wrong answer, so the seller can always change it.
 - Ten photos is a small test, and messy real-life photos may do worse.
+- Similar listings match words, not photos, and ignore condition. Rare brands may find nothing.
 - Warnings only catch listed words and item types. They are advice, not a decision.

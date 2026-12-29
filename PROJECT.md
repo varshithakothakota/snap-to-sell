@@ -16,6 +16,7 @@ The app shows:
 3. Suggested description
 4. Price range (low, typical, high), labeled "estimate (USD)"
 5. A warning if the item looks banned or suspicious
+6. Similar old listings with their prices (added after version 1)
 
 The seller can edit the title, description and price before copying them.
 
@@ -101,6 +102,5 @@ Suggest a change if you see a better choice, explain why, and wait for my answer
 
 ## 11. Later versions (do not build yet)
 - Local LLM for better titles and descriptions
-- Similar-item search to explain the price
 - Asking the seller questions before writing
 - Multiple photos, damage grading, buyer chat drafts, English and Japanese listings

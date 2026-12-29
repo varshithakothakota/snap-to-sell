@@ -6,7 +6,7 @@ import streamlit as st
 import yaml
 from PIL import Image
 
-from src import classify, price, safety, writer
+from src import classify, price, safety, similar, writer
 
 CONFIG = Path(__file__).parent / "config"
 
@@ -18,6 +18,7 @@ def read_config(name):
 # Load each model once, not on every click.
 load_clip = st.cache_resource(classify.load)
 load_price = st.cache_resource(lambda: joblib.load(price.MODEL))
+load_similar = st.cache_resource(lambda: joblib.load(similar.INDEX))
 
 st.set_page_config(page_title="Snap to Sell", page_icon="📷")
 st.title("Snap to Sell")
@@ -80,6 +81,17 @@ else:
     st.caption("Estimate (USD), based on old Mercari listings.")
     asking = st.number_input("Your price (USD)", min_value=1, value=estimate["typical"])
     listing += f"\n\nPrice: ${asking}"
+
+    if similar.INDEX.exists():
+        st.write("**Similar old listings**")
+        matches = similar.find(load_similar(), item["mercari"], note, item_name)
+        if matches.empty:
+            st.caption("No close matches. Adding the brand and model to your note can help.")
+        else:
+            st.dataframe(matches, hide_index=True, alt="Similar old Mercari listings and their prices",
+                         column_config={"Price": st.column_config.NumberColumn("Price (USD)", format="$%.0f")})
+            st.caption("Matched by name only. Condition may differ, and prices are from 2017 or earlier. "
+                       "If they differ from the estimate, a price in between is usually the safer pick.")
 
 st.write("**Worth adding to your note:**")
 for question in questions:
