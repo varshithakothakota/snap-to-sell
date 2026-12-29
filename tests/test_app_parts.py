@@ -45,9 +45,9 @@ def test_missing_details_become_questions():
     assert "What size is it?" in questions and len(questions) == 4
 
 
-def test_every_item_has_a_price_category_or_a_warning():
+def test_every_item_has_exactly_one_price_rule():
     for item in ITEMS.values():
-        assert ("mercari" in item) != ("risky" in item)
+        assert sum(key in item for key in ("mercari", "risky", "no_price")) == 1
 
 
 def test_photo_is_prepared_for_clip():
@@ -104,3 +104,24 @@ def test_dishonest_notes_warn(note, photo_damaged, count):
 def test_damage_words_in_note():
     assert safety.says_damaged("screen is cracked") and safety.says_damaged("for parts")
     assert not safety.says_damaged("not damaged, no scratches") and not safety.says_damaged("works fine")
+
+
+@pytest.mark.parametrize("item, note, word", [
+    ("Watch", "One sitter cusion sofa, soft and clean", "sofa"),
+    ("Sofa", "One sitter cusion sofa, soft and clean", None),
+    ("Watch", "brown strap, works fine", None),
+    ("Mobile phone", "iphone 7 with case and headphones", None),
+    ("Mobile phone", "red phone case", "phone case"),
+    ("Sneakers", "Nike shoes, size 7", None),
+    ("Lamp", "small table lamp", None),
+    ("Ladder", "steel ladder, 6 feet", None),
+])
+def test_note_about_another_item(item, note, word):
+    assert safety.other_item(note, item, ITEMS) == word
+
+
+def test_note_settles_close_calls_only():
+    ranked = [("Chair", 0.6), ("Sofa", 0.3), ("Lamp", 0.06), ("Watch", 0.04)]
+    assert classify.choose(ranked, {"Sofa"}, 0.5) == ("Sofa", 0.3)
+    assert classify.choose(ranked, {"Watch"}, 0.5) == ("Chair", 0.6)
+    assert classify.choose(ranked, set(), 0.7) == (None, 0.6)

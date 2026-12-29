@@ -1,4 +1,5 @@
 """Snap to Sell. Run with: streamlit run app.py"""
+import io
 from pathlib import Path
 
 import joblib
@@ -29,6 +30,26 @@ def load_saved(path):
     return load_file(path, path.stat().st_mtime)
 
 
+# Remember the answers for recent photos, so clicking around stays fast.
+@st.cache_data(max_entries=20, show_spinner="Looking at the photo...")
+def recognise(photo, items):
+    return classify.classify(load_clip(), Image.open(io.BytesIO(photo)), items)
+
+
+@st.cache_data(max_entries=20, show_spinner=False)
+def damage_score(photo, item):
+    return classify.damage_score(load_clip(), Image.open(io.BytesIO(photo)), item)
+
+
+def photo_changed():
+    """A note about the last photo should not end up on the next one."""
+    if st.session_state.get("had_photo"):
+        st.session_state.note = ""
+    st.session_state.had_photo = st.session_state.photo is not None
+
+
+OTHER = "Something else"
+
 st.set_page_config(page_title="Snap to Sell", page_icon="📷")
 st.title("Snap to Sell")
 st.write("Upload a photo, add a short note, and get a listing.")
@@ -36,14 +57,16 @@ st.write("Upload a photo, add a short note, and get a listing.")
 categories, rules = read_config("categories.yaml"), read_config("rules.yaml")
 items = categories["items"]
 
-upload = st.file_uploader("Photo of your item", type=["jpg", "jpeg", "png", "webp"])
-note = st.text_area("Short note", placeholder="Sony headphones, used 1 year, works fine", max_chars=500)
+upload = st.file_uploader("Photo of your item", type=["jpg", "jpeg", "png", "webp"],
+                          key="photo", on_change=photo_changed)
+note = st.text_area("Short note", placeholder="Sony headphones, used 1 year, works fine", max_chars=500, key="note")
 
 if not upload:
     st.stop()
 try:
     image = Image.open(upload)
     image.load()
+    photo = upload.getvalue()
 except (OSError, Image.DecompressionBombError):
     st.error("This photo could not be opened. Please try another one.")
     st.stop()
@@ -51,30 +74,45 @@ st.image(image, width=300)
 
 guess = None
 if classify.is_ready():
-    name, confidence = classify.classify(load_clip(), image, items)[0]
-    if confidence >= categories["min_confidence"]:
-        guess = name
-        st.write(f"Looks like: **{name}** ({confidence:.0%} confident)")
+    ranked = recognise(photo, items)
+    guess, confidence = classify.choose(ranked, safety.named_items(note, items), categories["min_confidence"])
+    name = ranked[0][0]
+    if guess and guess != name:
+        st.write(f"Looks like: **{guess}** (from your photo and note)")
+    elif guess:
+        st.write(f"Looks like: **{guess}** ({confidence:.0%} confident)")
     else:
         st.info(f"Not sure about this photo. Best guess: {name} ({confidence:.0%}). Please pick the item type.")
 else:
     st.info("The photo model is not downloaded yet, so please pick the item type.")
 
-names = list(items)
+names = [*items, OTHER]
 item_name = st.selectbox("Item type", names, index=names.index(guess) if guess else None,
-                         placeholder="Pick the item type", key=f"item-{upload.file_id}")
+                         placeholder="Pick the item type", key=f"item-{upload.file_id}-{guess}")
 if not item_name:
     st.stop()
+if item_name == OTHER:
+    item_name = st.text_input("What is it?", placeholder="Ladder", max_chars=40).strip()
+    if not item_name:
+        st.stop()
+    items = items | {item_name: {"photo": item_name, "no_price": True}}
 if not note.strip():
     st.info("Add a short note to get your listing.")
     st.stop()
 item = items[item_name]
 
+other = safety.other_item(note, item_name, items)
+if other:
+    st.warning(f'The item type is "{item_name}", but your note is about "{other}". '
+               "Please change the photo, the item type or the note.", icon="⚠️")
+    if not st.checkbox("They are the same item, continue", key=f"same-{item_name}-{note}"):
+        st.stop()
+
 photo_damaged = (classify.is_ready()
-                 and classify.damage_score(load_clip(), image, item) >= categories["damage_threshold"])
+                 and damage_score(photo, item) >= categories["damage_threshold"])
 looks_damaged = photo_damaged or safety.says_damaged(note)
 # The key changes with the guess, so a new photo or note sets the box again.
-damaged = st.checkbox("The item is damaged or broken (lowers the price)", value=looks_damaged,
+damaged = st.checkbox("The item is damaged or broken", value=looks_damaged,
                       key=f"damaged-{upload.file_id}-{item_name}-{looks_damaged}")
 
 # If the seller unticks the box, trust them over the photo.
@@ -90,7 +128,14 @@ description = st.text_area("Description", description, height=150)
 
 listing = f"{title}\n\n{description}"
 if "mercari" not in item:
-    st.write("No price estimate for this type of item.")
+    if "risky" in item:
+        st.write("No price estimate for this type of item.")
+    else:
+        st.info("No price estimate: the old listings have too few items like this. "
+                "Check what similar ones sell for near you.")
+        asking = st.number_input("Your price (USD)", min_value=1, value=None, placeholder="Type your price")
+        if asking:
+            listing += f"\n\nPrice: ${asking}"
 elif not price.MODEL.exists():
     st.error("The price model is missing. Run: python src/price.py")
 else:

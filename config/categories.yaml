@@ -1,51 +1,91 @@
 # Each item type: the words CLIP compares with the photo, and the matching
 # Mercari category used by the price model. Edit freely.
+# "words" are other names for the item, used to notice a note about a different item.
 # Clothing maps to one common Mercari group, so men's and kids' prices are rougher.
 
 min_confidence: 0.5   # below this, the app asks the seller to pick
 damage_threshold: 0.75 # above this, the photo is treated as showing damage
 
 items:
-  Headphones:     {photo: headphones or earbuds, mercari: "Electronics/TV, Audio & Surveillance/Headphones"}
+  Headphones:     {photo: headphones or earbuds, mercari: "Electronics/TV, Audio & Surveillance/Headphones", words: [earphones, earbuds, headset]}
   Speaker:        {photo: an audio speaker, mercari: "Electronics/TV, Audio & Surveillance/Home Speakers & Subwoofers"}
-  Television:     {photo: a television, mercari: "Electronics/TV, Audio & Surveillance/Televisions"}
-  Mobile phone:   {photo: a mobile phone, mercari: "Electronics/Cell Phones & Accessories/Cell Phones & Smartphones"}
+  Television:     {photo: a television, mercari: "Electronics/TV, Audio & Surveillance/Televisions", words: [tv]}
+  Mobile phone:   {photo: a mobile phone, mercari: "Electronics/Cell Phones & Accessories/Cell Phones & Smartphones", words: [phone, smartphone, iphone]}
   Phone case:     {photo: a phone case, mercari: "Electronics/Cell Phones & Accessories/Cases, Covers & Skins"}
   Laptop:         {photo: a laptop computer, mercari: "Electronics/Computers & Tablets/Laptops & Netbooks"}
   Tablet:         {photo: a tablet computer, mercari: "Electronics/Computers & Tablets/iPad/Tablet/eBook Readers"}
   Keyboard or mouse: {photo: a computer keyboard or mouse, mercari: "Electronics/Computers & Tablets/Components & Parts"}
   Printer:        {photo: a printer, mercari: "Electronics/Computers & Tablets/Printers, Scanners & Supplies"}
   Camera:         {photo: a digital camera, mercari: "Electronics/Cameras & Photography/Digital Cameras"}
-  Game console:   {photo: a video game console or controller, mercari: "Electronics/Video Games & Consoles/Consoles"}
+  Game console:   {photo: a video game console or controller, mercari: "Electronics/Video Games & Consoles/Consoles", words: [console, playstation, xbox]}
   Video game:     {photo: a video game disc or cartridge box, mercari: "Electronics/Video Games & Consoles/Games"}
   Watch:          {photo: a wrist watch, mercari: "Men/Men's Accessories/Watches"}
-  T-shirt:        {photo: a t-shirt, mercari: "Men/Tops/T-shirts", needs_size: true}
+  T-shirt:        {photo: a t-shirt, mercari: "Men/Tops/T-shirts", needs_size: true, words: [tshirt, tee, shirt]}
   Dress:          {photo: a dress, mercari: "Women/Dresses/Knee-Length", needs_size: true}
   Jeans:          {photo: a pair of jeans, mercari: "Women/Jeans/Slim, Skinny", needs_size: true}
   Sweater or hoodie: {photo: a sweater or hoodie, mercari: "Women/Sweaters/Hooded", needs_size: true}
-  Jacket:         {photo: a jacket or coat, mercari: "Women/Coats & Jackets/Other", needs_size: true}
-  Sneakers:       {photo: a pair of sneakers, mercari: "Men/Shoes/Athletic", needs_size: true}
-  Boots:          {photo: a pair of boots, mercari: "Women/Shoes/Boots", needs_size: true}
-  Sandals:        {photo: a pair of sandals, mercari: "Women/Shoes/Sandals", needs_size: true}
-  Handbag:        {photo: a handbag, mercari: "Women/Women's Handbags/Shoulder Bag"}
-  Backpack:       {photo: a backpack, mercari: "Men/Men's Accessories/Backpacks, Bags & Briefcases"}
+  Jacket:         {photo: a jacket or coat, mercari: "Women/Coats & Jackets/Other", needs_size: true, words: [coat, blazer]}
+  Sneakers:       {photo: a pair of sneakers, mercari: "Men/Shoes/Athletic", needs_size: true, words: [shoes, trainers]}
+  Boots:          {photo: a pair of boots, mercari: "Women/Shoes/Boots", needs_size: true, words: [shoes]}
+  Sandals:        {photo: a pair of sandals, mercari: "Women/Shoes/Sandals", needs_size: true, words: [shoes, slippers]}
+  Handbag:        {photo: a handbag, mercari: "Women/Women's Handbags/Shoulder Bag", words: [bag, purse]}
+  Backpack:       {photo: a backpack, mercari: "Men/Men's Accessories/Backpacks, Bags & Briefcases", words: [bag]}
   Wallet:         {photo: a wallet, mercari: "Women/Women's Accessories/Wallets"}
-  Sunglasses:     {photo: a pair of sunglasses, mercari: "Women/Women's Accessories/Sunglasses"}
-  Glasses:        {photo: a pair of clear eyeglasses, mercari: "Women/Women's Accessories/Sunglasses"}
-  Hat:            {photo: a hat or cap, mercari: "Men/Men's Accessories/Hats"}
+  Sunglasses:     {photo: a pair of sunglasses, mercari: "Women/Women's Accessories/Sunglasses", words: [glasses, shades]}
+  Glasses:        {photo: a pair of clear eyeglasses, mercari: "Women/Women's Accessories/Sunglasses", words: [eyeglasses, specs, spectacles]}
+  Hat:            {photo: a hat or cap, mercari: "Men/Men's Accessories/Hats", words: [cap]}
   Necklace:       {photo: a necklace, mercari: "Women/Jewelry/Necklaces"}
   Ring:           {photo: a finger ring, mercari: "Women/Jewelry/Rings", needs_size: true}
-  Makeup:         {photo: makeup cosmetics, mercari: "Beauty/Makeup/Face"}
+  Makeup:         {photo: makeup cosmetics, mercari: "Beauty/Makeup/Face", words: [lipstick, foundation]}
   Perfume:        {photo: a bottle of perfume, mercari: "Beauty/Fragrance/Women"}
-  Book:           {photo: a book, mercari: "Other/Books/Literature & Fiction"}
+  Book:           {photo: a book, mercari: "Other/Books/Literature & Fiction", words: [novel]}
   Doll:           {photo: a doll, mercari: "Kids/Toys/Dolls & Accessories"}
-  Soft toy:       {photo: a stuffed animal toy, mercari: "Kids/Toys/Stuffed Animals & Plush"}
+  Soft toy:       {photo: a stuffed animal toy, mercari: "Kids/Toys/Stuffed Animals & Plush", words: [teddy, plush]}
   Building toy:   {photo: toy building blocks, mercari: "Kids/Toys/Building Toys"}
   Mug or cup:     {photo: a coffee mug or cup, mercari: "Home/Kitchen & Dining/Coffee & Tea Accessories"}
-  Water bottle:   {photo: a reusable water bottle, mercari: "Sports & Outdoors/Exercise/Fitness accessories"}
+  Water bottle:   {photo: a reusable water bottle, mercari: "Sports & Outdoors/Exercise/Fitness accessories", words: [bottle, flask]}
   Kitchen appliance: {photo: a small kitchen appliance, mercari: "Home/Kitchen & Dining/Small Appliances"}
-  Lamp:           {photo: a lamp, mercari: "Home/Home Décor/Lamps& Accessories"}
+  Lamp:           {photo: a lamp, mercari: "Home/Home Décor/Lamps& Accessories", words: [table lamp, desk lamp]}
   Guitar:         {photo: a guitar, mercari: "Other/Musical instruments/Guitars"}
+  Shirt or blouse: {photo: a shirt or blouse, mercari: "Women/Tops & Blouses/Blouse", needs_size: true}
+  Trousers:       {photo: a pair of trousers, mercari: "Women/Pants/Casual Pants", needs_size: true, words: [pants, leggings]}
+  Shorts:         {photo: a pair of shorts, mercari: "Women/Athletic Apparel/Shorts", needs_size: true}
+  Skirt:          {photo: a skirt, mercari: "Women/Skirts/Straight, Pencil", needs_size: true}
+  Belt:           {photo: a belt, mercari: "Men/Men's Accessories/Belts", needs_size: true}
+  Bracelet:       {photo: a bracelet, mercari: "Women/Jewelry/Bracelets"}
+  Earrings:       {photo: a pair of earrings, mercari: "Women/Jewelry/Earrings"}
+  Hair dryer or straightener: {photo: a hair dryer or hair straightener, mercari: "Beauty/Tools & Accessories/Hair Styling Tools"}
+  Skin care:      {photo: a skin care cream or lotion, mercari: "Beauty/Skin Care/Face", words: [cream, lotion, moisturizer]}
+  Toy car:        {photo: a toy car, mercari: "Kids/Toys/Toy Remote Control & Play Vehicles"}
+  Board game or puzzle: {photo: a board game or puzzle, mercari: "Kids/Toys/Games"}
+  DVD:            {photo: a DVD movie case, mercari: "Electronics/Media/DVD"}
+  Charger or cable: {photo: a charger or cable, mercari: "Electronics/Cell Phones & Accessories/Chargers & Cradles"}
+  Router:         {photo: a wifi router, mercari: "Electronics/Computers & Tablets/Networking & Connectivity"}
+  Desktop computer: {photo: a desktop computer tower, mercari: "Electronics/Computers & Tablets/Desktops & All-In-Ones", words: [desktop, pc]}
+  Blanket:        {photo: a folded blanket, mercari: "Home/Bedding/Blankets & Throws"}
+  Pillow or cushion: {photo: a pillow, mercari: "Home/Home Décor/Decorative Pillows"}
+  Rug:            {photo: a rug on the floor, mercari: "Home/Home Décor/Area Rugs & Pads", words: [carpet]}
+  Clock:          {photo: a wall clock or alarm clock, mercari: "Home/Home Décor/Clocks"}
+  Photo frame:    {photo: a photo frame, mercari: "Home/Home Décor/Photo Albums & Frames", words: [picture frame]}
+  Painting or poster: {photo: a painting or poster, mercari: "Home/Artwork/Posters & Prints"}
+  Vase:           {photo: a vase, mercari: "Home/Home Décor/Vases"}
+  Cooking pot or pan: {photo: a cooking pot or frying pan, mercari: "Home/Kitchen & Dining/Cookware", words: [pot, pan, cookware]}
+  Plates or bowls: {photo: plates and bowls, mercari: "Home/Kitchen & Dining/Dining & Entertaining", words: [plate, bowl]}
+  Vacuum cleaner: {photo: a vacuum cleaner, mercari: "Home/Home Appliances/Vacuums & Floor Care", words: [vacuum]}
+  Gym equipment:  {photo: dumbbells or gym equipment, mercari: "Sports & Outdoors/Exercise/Fitness accessories", words: [dumbbell, yoga mat]}
+  Skateboard:     {photo: a skateboard, mercari: "Sports & Outdoors/Outdoors/Skateboard"}
+  Baby car seat:  {photo: a baby car seat, mercari: "Kids/Car Seats & Accessories/Car Seats", words: [car seat]}
+
+  # Recognised, but the Mercari data has almost no real ones, so there is no price estimate.
+  Sofa:           {photo: a sofa or couch, no_price: true, words: [couch, armchair, loveseat, recliner]}
+  Chair:          {photo: a chair, no_price: true, words: [stool]}
+  Table or desk:  {photo: a table or desk, no_price: true}
+  Bed or mattress: {photo: a bed or mattress, no_price: true}
+  Cupboard or shelf: {photo: a cupboard wardrobe or shelf, no_price: true, words: [wardrobe, bookshelf, cabinet]}
+  Bicycle:        {photo: a bicycle, no_price: true, words: [bike, cycle]}
+  Fridge:         {photo: a refrigerator, no_price: true, words: [refrigerator]}
+  Washing machine: {photo: a washing machine, no_price: true, words: [washer]}
+  Car or motorbike: {photo: a car or motorcycle, no_price: true, words: [motorcycle, scooter]}
 
   # Risky item types: these show a warning and no price.
   Weapon:         {photo: a gun or other weapon, risky: Weapons are not allowed on most marketplaces.}

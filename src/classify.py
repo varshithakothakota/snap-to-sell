@@ -66,6 +66,18 @@ def classify(clip, image, items):
     return sorted(zip(names, p.tolist()), key=lambda pair: -pair[1])
 
 
+def choose(ranked, named, min_confidence):
+    """Pick the item from the photo's guesses, using the note to settle close calls.
+
+    named: items the note mentions. Returns (item or None if unsure, confidence).
+    """
+    for name, confidence in ranked[:3]:
+        if name in named and confidence >= 0.05:
+            return name, confidence
+    name, confidence = ranked[0]
+    return (name if confidence >= min_confidence else None), confidence
+
+
 def damage_score(clip, image, item):
     """How damaged the item looks, from 0 to 1. Compares "damaged X" with "new X", and so on."""
     scores = []

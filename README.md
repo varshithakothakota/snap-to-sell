@@ -57,16 +57,16 @@ The real price was inside the range 82.6% of the time (name only) and 77.8% (fir
 When the search finds similar listings, the price moves 30% of the way (on the log scale) to
 their middle price. I chose 30% on validation listings: 50% was slightly better for notes that
 name the product, but made vague notes slightly worse. The range was measured again for the
-blended price (about 0.52 to 2.01 times the typical price).
+blended price (about 0.53 to 2.01 times the typical price).
 
 RMSLE on 3,000 test listings for each note style, counting only those with a match:
 
 | Note style | With a match | Model alone | Blended |
 |---|---|---|---|
-| Name only | 2,759 | 0.553 | 0.520 |
-| First 5 words of the description | 1,944 | 0.621 | 0.607 |
+| Name only | 2,715 | 0.553 | 0.521 |
+| First 5 words of the description | 1,859 | 0.596 | 0.580 |
 
-The real price was inside the range 82.7% (name only) and 77.0% (first 5 words) of the time.
+The real price was inside the range 82.2% (name only) and 78.9% (first 5 words) of the time.
 Without a match, the app uses the model alone, as in the first table.
 
 ### Photos
@@ -81,11 +81,21 @@ Tried on 10 clear, well-lit photos of different items.
 Each photo was also run through the whole app with a short note. None of the 10 titles or
 descriptions contained details that were not in the item type or the note.
 
+The list now has 81 item types. All 10 photos are still correct with the longer list. A photo of a
+one-seat sofa is called "Chair" from the photo alone (56%), so the note is used to settle close
+calls: if it names one of the photo's top 3 guesses, the app picks that one.
+
+### Notes about a different item
+
+If the note names a different item from the photo (a sofa note on a watch photo), the app stops and
+asks before writing a listing. The note is also cleared when the photo is changed.
+
 ### Damage
 
 - **Photo check:** tried on 10 photos of good items and 1 of badly broken headphones. The broken
   pair was flagged and none of the 10 good ones were. The cut-off was chosen using these same photos,
   so this shows it can work, not how accurate it is.
+  A torn sofa photo added later, with the cut-off unchanged, was flagged correctly too.
 - **Price:** in the dataset, 1,439 listings rated "poor" sold for about 55% of our estimate
   (middle 80%: 0.25 to 1.37 times). The app uses these numbers when an item is marked as damaged.
 - **Notes:** the app warns if a note says both "brand new" and "used", or if the photo looks
@@ -93,7 +103,7 @@ descriptions contained details that were not in the item type or the note.
 
 ## Limits
 
-- The damage check has seen only one broken item. Small scratches or cracks will probably be missed.
+- The damage check has been tried on only two broken items. Small scratches or cracks will probably be missed.
 - Prices come from old US listings (the data file is from 2017).
 - The range is wide, because a short note says little about an item. Naming the brand and model helps.
 - Some Mercari categories mix cheap accessories with the main item, so items like TVs and laptops
@@ -101,5 +111,7 @@ descriptions contained details that were not in the item type or the note.
 - Each item type maps to one Mercari category, so for example all jackets use women's jackets.
 - An item missing from the list can get a confident wrong answer, so the seller can always change it.
 - Ten photos is a small test, and messy real-life photos may do worse.
+- No price for furniture, bicycles and large appliances, because the dataset has almost none.
+- The different-item check only knows the names listed in `config/categories.yaml`.
 - Similar listings match words, not photos, and ignore condition. Rare brands may find nothing.
 - Warnings only catch listed words and item types. They are advice, not a decision.

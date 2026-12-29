@@ -48,3 +48,29 @@ def check_honesty(note, photo_damaged):
         claim = f'your note says "{new.group()}"' if new else "your note does not mention it"
         warnings.append(f"The item looks damaged in the photo, but {claim}.")
     return warnings
+
+
+def item_words(name, item):
+    """All the names of an item, with simple plurals: Sofa -> sofa, sofas, couch, ..."""
+    words = [w.strip() for w in name.lower().split(" or ")] + item.get("words", [])
+    return {form for w in words for form in (w, w + "s", w.removesuffix("s"))}
+
+
+def main_words(note, items):
+    """Item names found in the note. "phone with case" is about the phone, not the case."""
+    note = re.split(r"\b(?:with|for|includes|including|comes)\b", note.lower())[0]
+    every = set().union(*(item_words(n, i) for n, i in items.items()))
+    # Longest first, so "phone case" is not read as "phone".
+    return pattern(sorted(every, key=len, reverse=True)).findall(note)
+
+
+def named_items(note, items):
+    """The items the note could be about."""
+    words = set(main_words(note, items))
+    return {n for n, i in items.items() if words & item_words(n, i)}
+
+
+def other_item(note, item_name, items):
+    """Return the word for a different item if the note is about that instead, or None."""
+    words = main_words(note, items)
+    return words[0] if words and item_name not in named_items(note, items) else None
