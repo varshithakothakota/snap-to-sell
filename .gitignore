@@ -1,0 +1,19 @@
+﻿# Data and models are never committed
+Data/
+data/
+models/
+*.7z
+*.zip
+*.tsv
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
