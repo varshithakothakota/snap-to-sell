@@ -9,7 +9,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from src import classify, safety, similar, writer
+from src import classify, price, safety, similar, writer
 
 RULES = yaml.safe_load((ROOT / "config/rules.yaml").read_text(encoding="utf-8"))
 ITEMS = yaml.safe_load((ROOT / "config/categories.yaml").read_text(encoding="utf-8"))["items"]
@@ -81,3 +81,8 @@ def test_similar_stays_in_category_and_skips_same_names(index):
 @pytest.mark.parametrize("note", ["used 1 year, works fine", "size 7 UK", "Marshall", "Marshall Kilburn II portable"])
 def test_similar_finds_nothing_when_nothing_is_close(index, note):
     assert similar.find(index, "Audio", note).empty
+
+
+def test_similar_prices_pull_the_estimate_part_of_the_way():
+    assert price.blend(np.log1p(20), []) == np.log1p(20)
+    assert 20 < np.expm1(price.blend(np.log1p(20), [70, 80, 500])) < 80

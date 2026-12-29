@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "models" / "price.joblib"
 SEED = 42
 SAMPLE = 400_000  # rows used, so training fits in this laptop's memory
+SIMILAR_SHARE = 0.3  # weight of similar listings, chosen on validation data
 LOW, HIGH = 0.10, 0.90  # the range should hold about 80% of real prices
 
 
@@ -52,14 +53,18 @@ def rmsle(log_true, log_pred):
     return float(np.sqrt(np.mean((log_true - log_pred) ** 2)))
 
 
-def load_sample():
-    df = pd.read_csv(ROOT / "Data" / "clean.tsv", sep="\t", keep_default_na=False)
+def load_clean():
+    return pd.read_csv(ROOT / "Data" / "clean.tsv", sep="\t", keep_default_na=False)
+
+
+def take_sample(df):
+    """The same rows in the same order every time, because the seed is fixed."""
     return df.sample(SAMPLE, random_state=SEED).reset_index(drop=True)
 
 
 def train():
     # The sample is already shuffled by a fixed seed: 80% / 10% / 10%.
-    df = load_sample()
+    df = take_sample(load_clean())
     a, b = int(SAMPLE * 0.8), int(SAMPLE * 0.9)
     tr, va, te = df[:a], df[a:b], df[b:]
     y = {k: np.log1p(d["price"].to_numpy()) for k, d in [("tr", tr), ("va", va), ("te", te)]}
@@ -107,12 +112,26 @@ def train():
     joblib.dump({"model": model, "low": low, "high": high}, MODEL, compress=3)
 
 
-def predict(saved, category, note):
-    """Return low, typical and high price in US dollars."""
+def blend(log_price, similar_prices):
+    """Move the model's log price part of the way to the middle similar price."""
+    if len(similar_prices) == 0:
+        return log_price
+    return (1 - SIMILAR_SHARE) * log_price + SIMILAR_SHARE * np.log1p(np.median(similar_prices))
+
+
+def predict(saved, category, note, similar_prices=(), similar_range=None):
+    """Return low, typical and high price in US dollars.
+
+    similar_range is the (low, high) error range measured with similar listings included.
+    """
     log_price = saved["model"].predict(features([category], [note]))[0]
+    low, high = saved["low"], saved["high"]
+    if len(similar_prices):
+        log_price = blend(log_price, similar_prices)
+        low, high = similar_range
     # 3 dollars is the lowest price in the training data.
     return {k: max(3, round(float(np.expm1(log_price + shift))))
-            for k, shift in [("low", saved["low"]), ("typical", 0), ("high", saved["high"])]}
+            for k, shift in [("low", low), ("typical", 0), ("high", high)]}
 
 
 if __name__ == "__main__":

@@ -17,8 +17,17 @@ def read_config(name):
 
 # Load each model once, not on every click.
 load_clip = st.cache_resource(classify.load)
-load_price = st.cache_resource(lambda: joblib.load(price.MODEL))
-load_similar = st.cache_resource(lambda: joblib.load(similar.INDEX))
+
+
+@st.cache_resource(max_entries=2)
+def load_file(path, changed_at):
+    """changed_at makes Streamlit load the file again after it is rebuilt."""
+    return joblib.load(path)
+
+
+def load_saved(path):
+    return load_file(path, path.stat().st_mtime)
+
 
 st.set_page_config(page_title="Snap to Sell", page_icon="📷")
 st.title("Snap to Sell")
@@ -75,23 +84,28 @@ if "mercari" not in item:
 elif not price.MODEL.exists():
     st.error("The price model is missing. Run: python src/price.py")
 else:
-    estimate = price.predict(load_price(), item["mercari"], note)
+    matches, similar_range = [], None
+    if similar.INDEX.exists():
+        index = load_saved(similar.INDEX)
+        matches, similar_range = similar.find(index, item["mercari"], note, item_name), index["range"]
+    found = len(matches) > 0
+    prices = matches["Price"] if found else []
+    estimate = price.predict(load_saved(price.MODEL), item["mercari"], note, prices, similar_range)
+
     for column, (label, value) in zip(st.columns(3), estimate.items()):
         column.metric(label.capitalize(), f"${value}")
-    st.caption("Estimate (USD), based on old Mercari listings.")
+    st.caption("Estimate (USD), based on Mercari listings from 2017 or earlier"
+               + (" and the similar listings below." if found else "."))
     asking = st.number_input("Your price (USD)", min_value=1, value=estimate["typical"])
     listing += f"\n\nPrice: ${asking}"
 
-    if similar.INDEX.exists():
-        st.write("**Similar old listings**")
-        matches = similar.find(load_similar(), item["mercari"], note, item_name)
-        if matches.empty:
-            st.caption("No close matches. Adding the brand and model to your note can help.")
-        else:
-            st.dataframe(matches, hide_index=True, alt="Similar old Mercari listings and their prices",
-                         column_config={"Price": st.column_config.NumberColumn("Price (USD)", format="$%.0f")})
-            st.caption("Matched by name only. Condition may differ, and prices are from 2017 or earlier. "
-                       "If they differ from the estimate, a price in between is usually the safer pick.")
+    st.write("**Similar old listings**")
+    if found:
+        st.dataframe(matches, hide_index=True, alt="Similar old Mercari listings and their prices",
+                     column_config={"Price": st.column_config.NumberColumn("Price (USD)", format="$%.0f")})
+        st.caption("Matched by name only, so the condition may differ.")
+    else:
+        st.caption("No close matches. Adding the brand and model to your note can help.")
 
 st.write("**Worth adding to your note:**")
 for question in questions:

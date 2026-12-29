@@ -1,4 +1,4 @@
-"""Find old listings like the seller's item. Build once with: python src/similar.py"""
+"""Find old listings like the seller's item. Build once with: python -m src.similar"""
 import re
 from pathlib import Path
 
@@ -7,6 +7,8 @@ import numpy as np
 import pandas as pd
 import yaml
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
+
+from src import price
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "models" / "similar.joblib"
@@ -52,8 +54,9 @@ def find(index, category, note, item_name="", n=5):
     scores *= sum(known) / len(known)
 
     found, seen = [], set()
-    for i in np.argsort(-scores, kind="stable"):
-        if scores[i] < MIN_SCORE or len(found) == n:
+    close = np.flatnonzero(scores >= MIN_SCORE)
+    for i in close[np.argsort(-scores[close], kind="stable")]:
+        if len(found) == n:
             break
         name = index["names"][start + i]
         if name.lower() not in seen:  # skip listings with the same name
@@ -62,15 +65,53 @@ def find(index, category, note, item_name="", n=5):
     return pd.DataFrame(found, columns=["Listing", "Price"]) if found else empty
 
 
+def score(index, saved, df, style):
+    """Real, model-only and blended log prices for listings that have matches."""
+    text = price.make_text(df, style)
+    log_prices = saved["model"].predict(price.features(df["category_name"], text))
+    result = []
+    for own, category, real, note, log_price in zip(
+            df["name"], df["category_name"], df["price"], text, log_prices):
+        # The listing itself is in the index, so leave out anything with its own name.
+        near = [p for name, p in find(index, category, note, n=6).to_numpy()
+                if name.lower() != own.lower()][:5]
+        if near:
+            result.append((np.log1p(real), log_price, price.blend(log_price, near)))
+    return np.array(result, dtype=float)
+
+
+def measure_range(index, df):
+    """Set the price range from validation listings, then report scores on test listings."""
+    saved = joblib.load(price.MODEL)
+    df = price.take_sample(df)  # same rows and order as in training
+    a, b = int(price.SAMPLE * 0.8), int(price.SAMPLE * 0.9)
+    val, test = (d[d["category_name"].isin(index["rows"])].sample(3000, random_state=price.SEED)
+                 for d in (df[a:b], df[b:]))
+    styles = price.STYLES[1:]  # the two short-note styles
+
+    v = np.concatenate([score(index, saved, val, s) for s in styles])
+    low, high = np.quantile(v[:, 0] - v[:, 2], [price.LOW, price.HIGH])
+    index["range"] = (float(low), float(high))
+    print(f"range multipliers: x{np.exp(low):.2f} to x{np.exp(high):.2f}")
+
+    for s in styles:
+        t = score(index, saved, test, s)
+        error = t[:, 0] - t[:, 2]
+        print(f"TEST ({s}), {len(t)} of {len(test)} with matches: "
+              f"model {price.rmsle(t[:, 0], t[:, 1]):.3f}, blended {price.rmsle(t[:, 0], t[:, 2]):.3f}, "
+              f"real price inside range {np.mean((error >= low) & (error <= high)):.1%}")
+
+
 def main():
     config = yaml.safe_load((ROOT / "config" / "categories.yaml").read_text(encoding="utf-8"))
     wanted = {item["mercari"] for item in config["items"].values() if "mercari" in item}
-    df = pd.read_csv(ROOT / "Data" / "clean.tsv", sep="\t", keep_default_na=False,
-                     usecols=["name", "category_name", "price"])
-    df = df[df["category_name"].isin(wanted)]
+    df = price.load_clean()
+    listings = df.loc[df["category_name"].isin(wanted), ["name", "category_name", "price"]]
     INDEX.parent.mkdir(exist_ok=True)
-    joblib.dump(build(df), INDEX, compress=3)
-    print(f"Saved {len(df):,} listings from {len(wanted)} categories.")
+    index = build(listings)
+    measure_range(index, df)
+    joblib.dump(index, INDEX, compress=3)
+    print(f"Saved {len(listings):,} listings from {len(wanted)} categories.")
 
 
 if __name__ == "__main__":
