@@ -1,43 +1,44 @@
-# Snap to Sell: project brief
+# Snap to Sell: project brief (MVP)
 
 ## 1. Who I am and why I am building this
 - Final-year B.Tech CSE student (AI and Data Science), graduating April 2027.
-- This is a portfolio project for internship and job applications, especially marketplace companies such as Mercari.
-- I must be able to explain every part of it in an interview. Teach me as you build.
+- This is a small MVP for a portfolio, to show in internship and job applications (marketplace companies such as Mercari).
+- Keep it simple. I must be able to explain every part in an interview. Teach me as you build.
 
 ## 2. What the app does
 A seller uploads one photo of a used item and types a short note.
 
 Example input: photo of headphones + "used 1 year, works fine"
 
-The app returns:
-1. Item type (for example, headphones)
+The app shows:
+1. Item type (for example, headphones), with confidence
 2. Suggested title
 3. Suggested description
-4. Price range (low, typical, high)
+4. Price range (low, typical, high), labeled "estimate (USD)"
 5. A warning if the item looks banned or suspicious
 
 The seller can edit the title, description and price before copying them.
 
-## 3. Scope of version 1
-In: one photo, English only, a single-page web app running on my laptop.
-Out (for now): login, database, payments, real marketplace posting, mobile app, cloud deployment.
+## 3. Scope of version 1 (MVP)
+In: one photo, one short text note, English only, one Streamlit web page running on my laptop with one run command.
+Out: login, database, payments, real marketplace posting, mobile app, cloud deployment, local LLM, brand and condition fields, shipping, multiple photos, separate training scripts.
 
 ## 4. Technology
-- Python, Streamlit for the UI
-- Item type: pretrained CLIP, zero-shot, with a list of categories kept in a config file
-- Price: scikit-learn, TF-IDF + Ridge as the baseline
-- Title and description: a free local LLM if my laptop can run it, with a plain template as fallback
+- Python, Streamlit for the page
+- Item type: pretrained CLIP, zero-shot (no training), with a list of categories in a config file
+- Price: scikit-learn, TF-IDF + Ridge on log price
+- Title and description: plain template
 - Warnings: keyword and category rules in a config file
-- pytest for tests, git for version control
+- pytest for a few tests, git for version control
 
 Suggest a change if you see a better choice, explain why, and wait for my answer.
 
 ## 5. Data
-- File: data/train.tsv from Kaggle "Mercari Price Suggestion Challenge".
-- Check the columns yourself before writing code.
+- File: Data/train.tsv (extract from Data/train.tsv.7z) from Kaggle "Mercari Price Suggestion Challenge".
+- Check the columns myself before writing code.
+- Drop rows with zero or missing prices before training.
 - Prices are old US dollar prices. Label them "estimate (USD)" in the app.
-- Never commit the dataset or large model files to git.
+- Never commit the dataset or model files to git.
 
 ## 6. How each part should behave
 **Item type**
@@ -45,11 +46,11 @@ Suggest a change if you see a better choice, explain why, and wait for my answer
 - If confidence is low, ask the user to pick the category.
 
 **Price model**
-- Train on log price. Split into train, validation and test sets with a fixed seed.
+- Train on log price. Split into train, validation and test with a fixed seed. Compute category medians from the training set only.
+- Input: the item type and the seller's note only. Do not use brand, condition or shipping, because the app does not have them.
 - Report RMSLE and compare against a "median price per category" baseline.
 - Turn the prediction into a range using validation errors, and explain how.
-- The model uses the item name, note or description, category and condition if available. At prediction time, use only what the app really has.
-- Map CLIP categories to the dataset's categories in the config file.
+- Test on short inputs too (the app gets short notes; the dataset has long descriptions) and report how much worse it gets.
 
 **Title and description**
 - Use only the item type and what the user typed.
@@ -61,29 +62,28 @@ Suggest a change if you see a better choice, explain why, and wait for my answer
 - Say why the warning appeared. It is advice, not a final decision.
 
 ## 7. Suggested structure
-    snap-to-sell/
-      app.py              Streamlit UI
+    Snap to Sell/
+      app.py              Streamlit page
       src/classify.py     photo to item type
-      src/price.py        training and prediction
+      src/price.py        price model
       src/writer.py       title and description
       src/safety.py       warning rules
-      config/             categories and rules
-      scripts/train.py
+      config/             categories and warning rules
       tests/
-      data/               not committed
+      Data/               not committed
       models/             not committed
       README.md
       requirements.txt
 
 ## 8. Build order
-1. Check my computer (OS, Python, RAM, GPU). Set up the environment and git.
-2. Explore the data and clean it.
+1. Check my computer. Set up the environment and git. (Done.)
+2. Extract and explore the data, and clean it.
 3. Price baseline and evaluation.
-4. Photo classification.
-5. Title and description writer.
+4. Photo classification (CLIP, zero-shot). Ask me before downloading the model, and tell me its size.
+5. Title and description template.
 6. Warning rules.
-7. Streamlit app joining everything.
-8. Tests, README, and a short demo script.
+7. Streamlit page joining everything.
+8. A few tests, README, and a short demo.
 
 ## 9. Working rules
 - Start by showing me a plan. Wait for my approval.
@@ -94,15 +94,13 @@ Suggest a change if you see a better choice, explain why, and wait for my answer
 - Do not make up numbers. Report only results you actually ran.
 
 ## 10. Version 1 is done when
-- The app runs with one command and handles my photo and note from start to finish.
+- The app runs with one command and handles my photo and note from start to finish, showing item type, title, description, price range and warning.
 - Price error is reported and compared with the baseline.
-- At least 20 test items are checked for wrong item type and invented details, with results written down.
-- README explains setup, design choices, results and limits.
+- The photo step is tried on about 10 of my own photos, and the accuracy is written down.
+- README explains setup, design choices, results and limits, in a page or two.
 
 ## 11. Later versions (do not build yet)
+- Local LLM for better titles and descriptions
 - Similar-item search to explain the price
 - Asking the seller questions before writing
-- Evaluation dashboard (price error, wrong categories, invented details, speed, cost)
-- Multiple photos and damage grading
-- Buyer chat drafts
-- English and Japanese listings
+- Multiple photos, damage grading, buyer chat drafts, English and Japanese listings
