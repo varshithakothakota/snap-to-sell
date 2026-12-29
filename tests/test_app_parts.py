@@ -52,3 +52,13 @@ def test_every_item_has_a_price_category_or_a_warning():
 def test_photo_is_prepared_for_clip():
     x = classify.prepare(Image.new("RGBA", (300, 100)))
     assert x.shape == (1, 3, 224, 224) and x.dtype == np.float32
+
+
+@pytest.mark.skipif(not classify.is_ready(), reason="CLIP is not downloaded")
+def test_clip_recognises_a_real_photo():
+    from sklearn.datasets import load_sample_image
+
+    photo = Image.fromarray(load_sample_image("flower.jpg"))
+    labels = {name: {"photo": f"a {name}"} for name in ["temple", "flower", "laptop", "dog"]}
+    name, confidence = classify.classify(classify.load(), photo, labels)[0]
+    assert name == "flower" and confidence > 0.9

@@ -12,6 +12,7 @@ FOLDER = Path(__file__).resolve().parent.parent / "models" / "clip"
 # A smaller (8-bit) copy of OpenAI's CLIP ViT-B/32 that runs without PyTorch.
 SOURCE = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/"
 FILES = {"model.onnx": "onnx/model_quantized.onnx", "tokenizer.json": "tokenizer.json"}
+END_TOKEN = 49407  # CLIP's "end of text" number
 
 
 def download():
@@ -32,8 +33,7 @@ def load():
     import onnxruntime
     from tokenizers import Tokenizer
 
-    tokenizer = Tokenizer.from_file(str(FOLDER / "tokenizer.json"))
-    tokenizer.enable_padding(pad_id=49407, pad_token="<|endoftext|>")
+    tokenizer = Tokenizer.from_file(str(FOLDER / "tokenizer.json")).compile()
     return onnxruntime.InferenceSession(str(FOLDER / "model.onnx")), tokenizer
 
 
@@ -50,11 +50,15 @@ def classify(clip, image, items):
     """Return (item name, confidence) pairs, best first."""
     session, tokenizer = clip
     names = list(items)
-    tokens = tokenizer.encode_batch([f"a photo of {items[n]['photo']}" for n in names])
+    tokens = [tokenizer.encode(f"a photo of {items[n]['photo']}").ids for n in names]
+    # Fill shorter sentences to equal length. The mask tells CLIP to skip the filling.
+    longest = max(map(len, tokens))
+    ids = [t + [END_TOKEN] * (longest - len(t)) for t in tokens]
+    mask = [[1] * len(t) + [0] * (longest - len(t)) for t in tokens]
     scores = session.run(["logits_per_image"], {
         "pixel_values": prepare(image),
-        "input_ids": np.array([t.ids for t in tokens], dtype=np.int64),
-        "attention_mask": np.array([t.attention_mask for t in tokens], dtype=np.int64),
+        "input_ids": np.array(ids, dtype=np.int64),
+        "attention_mask": np.array(mask, dtype=np.int64),
     })[0][0]
     # Softmax: turn the scores into confidences that add up to 1.
     p = np.exp(scores - scores.max())
