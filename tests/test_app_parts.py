@@ -9,7 +9,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from src import classify, price, safety, similar, writer
+from src import classify, price, safety, similar, ui, writer
 
 RULES = yaml.safe_load((ROOT / "config/rules.yaml").read_text(encoding="utf-8"))
 ITEMS = yaml.safe_load((ROOT / "config/categories.yaml").read_text(encoding="utf-8"))["items"]
@@ -125,3 +125,12 @@ def test_note_settles_close_calls_only():
     assert classify.choose(ranked, {"Sofa"}, 0.5) == ("Sofa", 0.3)
     assert classify.choose(ranked, {"Watch"}, 0.5) == ("Chair", 0.6)
     assert classify.choose(ranked, set(), 0.7) == (None, 0.6)
+
+
+def test_item_name_is_not_a_product_word():
+    assert similar.product_words("Sony headphone, used 1 year", "Headphones") == "sony"
+
+
+def test_listing_names_cannot_add_html():
+    html = ui.similar_list(pd.DataFrame({"Listing": ["<b>x</b>"], "Price": [5.0]}))
+    assert "&lt;b&gt;x" in html

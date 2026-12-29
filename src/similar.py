@@ -25,7 +25,8 @@ def product_words(note, item_name=""):
     """Keep only the words that describe the product."""
     text = re.sub(r"\b\d+\s*(years?|yrs?|months?|weeks?|days?)\b", " ", note.lower())
     text = re.sub(r"\bsize\s+\w+(\s+(uk|us|eu))?\b", " ", text)
-    skip = STOP_WORDS | set(re.findall(r"\w+", item_name.lower()))
+    own = set(re.findall(r"\w+", item_name.lower()))
+    skip = STOP_WORDS | own | {w.removesuffix("s") for w in own} | {w + "s" for w in own}
     return " ".join(w for w in re.findall(r"\w+", text) if w not in skip)
 
 

@@ -5,9 +5,9 @@ from pathlib import Path
 import joblib
 import streamlit as st
 import yaml
-from PIL import Image
+from PIL import Image, ImageOps
 
-from src import classify, price, safety, similar, writer
+from src import classify, price, safety, similar, ui, writer
 
 CONFIG = Path(__file__).parent / "config"
 
@@ -48,127 +48,142 @@ def photo_changed():
     st.session_state.had_photo = st.session_state.photo is not None
 
 
+def show_sample():
+    with st.container(horizontal_alignment="center"):
+        st.image(ui.ASSETS / "sample.svg", width=440, alt="A photo of headphones with a price tag on it")
+
+
 OTHER = "Something else"
 
-st.set_page_config(page_title="Snap to Sell", page_icon="📷")
-st.title("Snap to Sell")
-st.write("Upload a photo, add a short note, and get a listing.")
+st.set_page_config(page_title="Snap to Sell", page_icon=":material/sell:", layout="wide")
+st.html(ui.ASSETS / "style.css")
 
 categories, rules = read_config("categories.yaml"), read_config("rules.yaml")
 items = categories["items"]
 
-upload = st.file_uploader("Photo of your item", type=["jpg", "jpeg", "png", "webp"],
-                          key="photo", on_change=photo_changed)
-note = st.text_area("Short note", placeholder="Sony headphones, used 1 year, works fine", max_chars=500, key="note")
+with st.container(horizontal_alignment="center"):
+    page = st.container(width=1080)
+with page:
+    st.title("Snap to Sell", anchor=False)
+    st.markdown("Snap it, say a few words, and get a listing that is ready to post.")
+    st.space("small")
+    left, right = st.columns(2, gap="large")
+
+# Left side: the photo and what the seller tells us.
+with left:
+    upload = st.file_uploader("Add a photo of your item", type=["jpg", "jpeg", "png", "webp"],
+                              max_upload_size=20, key="photo", on_change=photo_changed)
+    note = st.text_area("Tell us about it", placeholder="Sony headphones, used 1 year, works fine",
+                        help="The brand, model and age help us find a better price.",
+                        max_chars=500, key="note")
+    print_area = st.container()
+    details = st.container()
 
 if not upload:
+    with right:
+        show_sample()
     st.stop()
+
 try:
     image = Image.open(upload)
     image.load()
     photo = upload.getvalue()
 except (OSError, Image.DecompressionBombError):
-    st.error("This photo could not be opened. Please try another one.")
+    left.error("We couldn't open this photo. Please try another one.", icon=":material/broken_image:")
     st.stop()
-st.image(image, width=300)
 
 guess = None
-if classify.is_ready():
-    ranked = recognise(photo, items)
-    guess, confidence = classify.choose(ranked, safety.named_items(note, items), categories["min_confidence"])
-    name = ranked[0][0]
-    if guess and guess != name:
-        st.write(f"Looks like: **{guess}** (from your photo and note)")
-    elif guess:
-        st.write(f"Looks like: **{guess}** ({confidence:.0%} confident)")
-    else:
-        st.info(f"Not sure about this photo. Best guess: {name} ({confidence:.0%}). Please pick the item type.")
-else:
-    st.info("The photo model is not downloaded yet, so please pick the item type.")
+with print_area.container(key="print"):
+    # Turn sideways phone photos the right way up.
+    st.image(ImageOps.exif_transpose(image).convert("RGB"), width="stretch", alt="Your item")
+    if classify.is_ready():
+        ranked = recognise(photo, items)
+        guess, _ = classify.choose(ranked, safety.named_items(note, items), categories["min_confidence"])
+        if guess:
+            st.markdown(f"Looks like: **{guess}**", text_alignment="center")
+        else:
+            st.markdown(f"We're not sure. Is it this: **{ranked[0][0]}**?", text_alignment="center")
 
-names = [*items, OTHER]
-item_name = st.selectbox("Item type", names, index=names.index(guess) if guess else None,
-                         placeholder="Pick the item type", key=f"item-{upload.file_id}-{guess}")
-if not item_name:
-    st.stop()
-if item_name == OTHER:
-    item_name = st.text_input("What is it?", placeholder="Ladder", max_chars=40).strip()
-    if not item_name:
-        st.stop()
-    items = items | {item_name: {"photo": item_name, "no_price": True}}
-if not note.strip():
-    st.info("Add a short note to get your listing.")
-    st.stop()
-item = items[item_name]
+with details:
+    names = [*items, OTHER]
+    item_name = st.selectbox("Item type", names, index=names.index(guess) if guess else None,
+                             placeholder="Pick the item type", key=f"item-{upload.file_id}-{guess}")
+    if item_name == OTHER:
+        item_name = st.text_input("What is it?", placeholder="Ladder", max_chars=40).strip()
+        items = items | {item_name: {"photo": item_name, "no_price": True}}
 
-other = safety.other_item(note, item_name, items)
-if other:
-    st.warning(f'The item type is "{item_name}", but your note is about "{other}". '
-               "Please change the photo, the item type or the note.", icon="⚠️")
-    if not st.checkbox("They are the same item, continue", key=f"same-{item_name}-{note}"):
+# Right side: the finished listing.
+with right:
+    if not item_name or not note.strip():
+        missing = "Pick the item type" if not item_name else "Write a few words about it"
+        st.subheader("Almost there", anchor=False)
+        st.markdown(f"{missing}, and your listing will show up here.")
+        show_sample()
         st.stop()
+    item = items[item_name]
+
+    other = safety.other_item(note, item_name, items)
+    if other:
+        st.warning(f'The item type is "{item_name}", but your note is about "{other}". '
+                   "Change the photo, the item type or the note.",
+                   title="These don't match", icon=":material/compare_arrows:")
+        if not st.checkbox("They are the same item, continue", key=f"same-{item_name}-{note}"):
+            st.stop()
 
 photo_damaged = (classify.is_ready()
                  and damage_score(photo, item) >= categories["damage_threshold"])
 looks_damaged = photo_damaged or safety.says_damaged(note)
 # The key changes with the guess, so a new photo or note sets the box again.
-damaged = st.checkbox("The item is damaged or broken", value=looks_damaged,
-                      key=f"damaged-{upload.file_id}-{item_name}-{looks_damaged}")
+damaged = details.checkbox("It's damaged or broken", value=looks_damaged,
+                           key=f"damaged-{upload.file_id}-{item_name}-{looks_damaged}")
 
-# If the seller unticks the box, trust them over the photo.
-for warning in safety.check(note, item, rules) + safety.check_honesty(note, photo_damaged and damaged):
-    st.warning(f"{warning} This is advice, not a final decision.", icon="⚠️")
+with right:
+    # If the seller unticks the box, trust them over the photo.
+    warnings = safety.check(note, item, rules) + safety.check_honesty(note, photo_damaged and damaged)
+    if warnings:
+        st.warning("\n".join(f"- {w}" for w in warnings) + "\n\nThis is advice. You decide what to post.",
+                   title="Check before you post", icon=":material/flag:")
 
-title, description, questions = writer.write(item_name, item, note)
-if damaged and not safety.says_damaged(note):
-    questions.insert(0, "What is broken or damaged?")
-st.subheader("Your listing")
-title = st.text_input("Title", title)
-description = st.text_area("Description", description, height=150)
+    title, description, questions = writer.write(item_name, item, note)
+    if damaged and not safety.says_damaged(note):
+        questions.insert(0, "What is broken or damaged?")
 
-listing = f"{title}\n\n{description}"
-if "mercari" not in item:
+    st.subheader("Your listing", anchor=False)
+    asking, matches = None, []
     if "risky" in item:
-        st.write("No price estimate for this type of item.")
-    else:
-        st.info("No price estimate: the old listings have too few items like this. "
-                "Check what similar ones sell for near you.")
+        st.markdown("We don't suggest prices for this type of item.")
+    elif "mercari" not in item:
+        st.markdown("We don't have enough past sales to suggest a price for this one. "
+                    "See what similar items sell for near you.")
         asking = st.number_input("Your price (USD)", min_value=1, value=None, placeholder="Type your price")
-        if asking:
-            listing += f"\n\nPrice: ${asking}"
-elif not price.MODEL.exists():
-    st.error("The price model is missing. Run: python src/price.py")
-else:
-    price_note = safety.without_damage_words(note) if damaged else note
-    matches, similar_range = [], None
-    if similar.INDEX.exists():
-        index = load_saved(similar.INDEX)
-        matches, similar_range = similar.find(index, item["mercari"], price_note, item_name), index["range"]
-    found = len(matches) > 0
-    prices = matches["Price"] if found else []
-    estimate = price.predict(load_saved(price.MODEL), item["mercari"], price_note, prices, similar_range, damaged)
-
-    for column, (label, value) in zip(st.columns(3), estimate.items()):
-        column.metric(label.capitalize(), f"${value}")
-    st.caption("Estimate (USD), based on Mercari listings from 2017 or earlier"
-               + (" and the similar listings below." if found else "."))
-    if damaged:
-        st.caption("Lowered because the item is damaged. Old listings in poor condition "
-                   "sold for about 55% of the usual price.")
-    asking = st.number_input("Your price (USD)", min_value=1, value=estimate["typical"])
-    listing += f"\n\nPrice: ${asking}"
-
-    st.write("**Similar old listings**")
-    if found:
-        st.dataframe(matches, hide_index=True, alt="Similar old Mercari listings and their prices",
-                     column_config={"Price": st.column_config.NumberColumn("Price (USD)", format="$%.0f")})
-        st.caption("Matched by name only, so the condition may differ.")
+    elif not price.MODEL.exists():
+        st.error("The price model is missing. Run: python src/price.py")
     else:
-        st.caption("No close matches. Adding the brand and model to your note can help.")
+        price_note = safety.without_damage_words(note) if damaged else note
+        similar_range = None
+        if similar.INDEX.exists():
+            index = load_saved(similar.INDEX)
+            matches, similar_range = similar.find(index, item["mercari"], price_note, item_name), index["range"]
+        prices = matches["Price"] if len(matches) else []
+        estimate = price.predict(load_saved(price.MODEL), item["mercari"], price_note, prices,
+                                 similar_range, damaged)
+        st.html(ui.price_tag(estimate))
+        st.caption("Estimate (USD) from Mercari listings from 2017 or earlier."
+                   + (" Lowered because the item is damaged." if damaged else ""))
+        asking = st.number_input("Your price (USD)", min_value=1, value=estimate["typical"])
 
-st.write("**Worth adding to your note:**")
-for question in questions:
-    st.write("- " + question)
+    title = st.text_input("Title", title)
+    description = st.text_area("Description", description, height=130)
 
-st.write("**Copy your listing**")
-st.code(listing, language=None, wrap_lines=True)
+    st.markdown("**Ready to copy**")
+    listing = f"{title}\n\n{description}" + (f"\n\nPrice: ${asking}" if asking else "")
+    st.code(listing, language=None, wrap_lines=True)
+    st.caption("Tap or point at the box to see its copy button.")
+
+    st.markdown("**Make it better**")
+    st.markdown("\n".join(f"- {q}" for q in questions))
+
+    if len(matches):
+        st.markdown("**Similar items sold before**")
+        st.html(ui.similar_list(matches))
+        st.caption("Matched by name, so their condition may be different.")

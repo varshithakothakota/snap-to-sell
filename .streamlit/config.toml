@@ -1,0 +1,24 @@
+[theme]
+base = "light"
+primaryColor = "#17634A"
+backgroundColor = "#F3F6F2"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#15302A"
+borderColor = "#CBD6CD"
+codeBackgroundColor = "#FFFFFF"
+codeTextColor = "#15302A"
+font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
+headingFont = "'Bricolage Grotesque':https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&display=swap"
+codeFont = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
+codeFontSize = "1rem"
+headingFontSizes = ["3rem", "1.6rem", "1.25rem", "1.1rem", "1rem", "1rem"]
+headingFontWeights = [800, 700, 700, 600, 600, 600]
+baseRadius = "12px"
+paddingTop = "1rem"
+paddingBottom = "4rem"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

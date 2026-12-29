@@ -38,6 +38,9 @@ about 0.52 to 2.06 times the typical price.
 **Short notes.** The dataset has long descriptions, but the app gets short notes. So the model
 is trained on a mix of full listings, names only, and the first 5 words of descriptions.
 
+**Look.** The colours and fonts are in `.streamlit/config.toml`. `assets/style.css` only styles the
+photo print, the price tag and the similar-items list, which Streamlit has no ready-made version of.
+
 ## Results
 
 400,000 random cleaned listings, split 80/10/10 with a fixed seed. RMSLE on the 40,000 test
