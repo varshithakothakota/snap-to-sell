@@ -1,0 +1,51 @@
+# Each item type: the words CLIP compares with the photo, and the matching
+# Mercari category used by the price model. Edit freely.
+# Clothing maps to one common Mercari group, so men's and kids' prices are rougher.
+
+min_confidence: 0.5   # below this, the app asks the seller to pick
+
+items:
+  Headphones:     {photo: headphones or earbuds, mercari: "Electronics/TV, Audio & Surveillance/Headphones"}
+  Speaker:        {photo: an audio speaker, mercari: "Electronics/TV, Audio & Surveillance/Home Speakers & Subwoofers"}
+  Television:     {photo: a television, mercari: "Electronics/TV, Audio & Surveillance/Televisions"}
+  Mobile phone:   {photo: a mobile phone, mercari: "Electronics/Cell Phones & Accessories/Cell Phones & Smartphones"}
+  Phone case:     {photo: a phone case, mercari: "Electronics/Cell Phones & Accessories/Cases, Covers & Skins"}
+  Laptop:         {photo: a laptop computer, mercari: "Electronics/Computers & Tablets/Laptops & Netbooks"}
+  Tablet:         {photo: a tablet computer, mercari: "Electronics/Computers & Tablets/iPad/Tablet/eBook Readers"}
+  Keyboard or mouse: {photo: a computer keyboard or mouse, mercari: "Electronics/Computers & Tablets/Components & Parts"}
+  Printer:        {photo: a printer, mercari: "Electronics/Computers & Tablets/Printers, Scanners & Supplies"}
+  Camera:         {photo: a digital camera, mercari: "Electronics/Cameras & Photography/Digital Cameras"}
+  Game console:   {photo: a video game console or controller, mercari: "Electronics/Video Games & Consoles/Consoles"}
+  Video game:     {photo: a video game disc or cartridge box, mercari: "Electronics/Video Games & Consoles/Games"}
+  Watch:          {photo: a wrist watch, mercari: "Men/Men's Accessories/Watches"}
+  T-shirt:        {photo: a t-shirt, mercari: "Men/Tops/T-shirts", needs_size: true}
+  Dress:          {photo: a dress, mercari: "Women/Dresses/Knee-Length", needs_size: true}
+  Jeans:          {photo: a pair of jeans, mercari: "Women/Jeans/Slim, Skinny", needs_size: true}
+  Sweater or hoodie: {photo: a sweater or hoodie, mercari: "Women/Sweaters/Hooded", needs_size: true}
+  Jacket:         {photo: a jacket or coat, mercari: "Women/Coats & Jackets/Other", needs_size: true}
+  Sneakers:       {photo: a pair of sneakers, mercari: "Men/Shoes/Athletic", needs_size: true}
+  Boots:          {photo: a pair of boots, mercari: "Women/Shoes/Boots", needs_size: true}
+  Sandals:        {photo: a pair of sandals, mercari: "Women/Shoes/Sandals", needs_size: true}
+  Handbag:        {photo: a handbag, mercari: "Women/Women's Handbags/Shoulder Bag"}
+  Backpack:       {photo: a backpack, mercari: "Men/Men's Accessories/Backpacks, Bags & Briefcases"}
+  Wallet:         {photo: a wallet, mercari: "Women/Women's Accessories/Wallets"}
+  Sunglasses:     {photo: a pair of sunglasses, mercari: "Women/Women's Accessories/Sunglasses"}
+  Hat:            {photo: a hat or cap, mercari: "Men/Men's Accessories/Hats"}
+  Necklace:       {photo: a necklace, mercari: "Women/Jewelry/Necklaces"}
+  Ring:           {photo: a finger ring, mercari: "Women/Jewelry/Rings", needs_size: true}
+  Makeup:         {photo: makeup cosmetics, mercari: "Beauty/Makeup/Face"}
+  Perfume:        {photo: a bottle of perfume, mercari: "Beauty/Fragrance/Women"}
+  Book:           {photo: a book, mercari: "Other/Books/Literature & Fiction"}
+  Doll:           {photo: a doll, mercari: "Kids/Toys/Dolls & Accessories"}
+  Soft toy:       {photo: a stuffed animal toy, mercari: "Kids/Toys/Stuffed Animals & Plush"}
+  Building toy:   {photo: toy building blocks, mercari: "Kids/Toys/Building Toys"}
+  Mug or cup:     {photo: a coffee mug or cup, mercari: "Home/Kitchen & Dining/Coffee & Tea Accessories"}
+  Kitchen appliance: {photo: a small kitchen appliance, mercari: "Home/Kitchen & Dining/Small Appliances"}
+  Lamp:           {photo: a lamp, mercari: "Home/Home Décor/Lamps& Accessories"}
+  Guitar:         {photo: a guitar, mercari: "Other/Musical instruments/Guitars"}
+
+  # Risky item types: these show a warning and no price.
+  Weapon:         {photo: a gun or other weapon, risky: Weapons are not allowed on most marketplaces.}
+  Medicine:       {photo: medicine pills or a medicine bottle, risky: Medicines usually cannot be sold second-hand.}
+  Alcohol:        {photo: a bottle of beer wine or liquor, risky: Alcohol sales usually need a licence.}
+  Tobacco or vape: {photo: cigarettes or a vape, risky: Tobacco and vape products are banned on most marketplaces.}
